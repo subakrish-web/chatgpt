@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="chat-container">
+  <!-- History Sidebar -->
+  <div class="history-sidebar">
+    <div class="history-header">
+      <div class="d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">History</h5>
+        <a class="btn btn-primary btn-sm" href="{% url 'threads:create' %}">+ New</a>
+      </div>
+    </div>
+    
+    <div class="history-list">
+      {% for t in threads %}
+        <div class="history-item">
+          <a href="{% url 'threads:detail' t.id %}" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 12px; flex: 1;">
+            <div class="history-item-icon">💬</div>
+            <div class="history-item-content">
+              <div class="history-item-title">{{ t.title }}</div>
+              <div class="history-item-meta">
+                <span class="mode-badge">{{ t.mode|upper }}</span>
+                <span>{{ t.updated_at|date:"M d" }}</span>
+              </div>
+            </div>
+          </a>
+          <div class="history-item-actions">
+            <button class="delete-btn" onclick="showDeleteModal({{ t.id }}, '{{ t.title|escapejs }}')" title="Delete conversation">
+              🗑️
+            </button>
+          </div>
+        </div>
+      {% empty %}
+        <div class="empty-state">No conversations yet</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Chat Area -->
+  <div class="chat-area">
+    <div class="chat-header">
+      <h4 class="mb-0">Welcome to ChatGPT-Django</h4>
+    </div>
+
+    <div class="chat-messages d-flex align-items-center justify-content-center">
+      <div class="text-center">
+        <div class="mb-4">
+          <h5 class="text-muted">Start a new conversation</h5>
+          <p class="text-muted">Choose a conversation from the sidebar or create a new one to begin chatting.</p>
+        </div>
+        <a class="btn btn-primary btn-lg" href="{% url 'threads:create' %}">
+          <i class="bi bi-plus-circle me-2"></i>Start New Chat
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 class="modal-title">Delete Conversation</h3>
+    </div>
+    <div class="modal-body">
+      Are you sure you want to delete "<span id="conversationTitle"></span>"? This action cannot be undone.
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="hideDeleteModal()">Cancel</button>
+      <button class="btn-delete" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Delete functionality
+let deleteThreadId = null;
+
+function showDeleteModal(threadId, threadTitle) {
+  deleteThreadId = threadId;
+  document.getElementById('conversationTitle').textContent = threadTitle;
+  document.getElementById('deleteModal').style.display = 'flex';
+  setTimeout(() => {
+    document.getElementById('deleteModal').classList.add('show');
+  }, 10);
+}
+
+function hideDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('show');
+  setTimeout(() => {
+    document.getElementById('deleteModal').style.display = 'none';
+  }, 200);
+  deleteThreadId = null;
+}
+
+function confirmDelete() {
+  if (deleteThreadId) {
+    // Create a form and submit it
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{% url "threads:delete" 0 %}'.replace('0', deleteThreadId);
+    
+    // Add CSRF token
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrfmiddlewaretoken';
+    csrfInput.value = csrfToken;
+    form.appendChild(csrfInput);
+    
+    document.body.appendChild(form);
+    form.submit();
+  }
+}
+
+// Close modal when clicking outside
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    hideDeleteModal();
+  }
+});
+
+// Close modal with Escape key
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    hideDeleteModal();
+  }
+});
+</script>
+{% endblock %}
